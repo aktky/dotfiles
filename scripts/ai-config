@@ -1,0 +1,149 @@
+#!/bin/bash
+# Applies the AI CLI settings kept in config/<tool>/ to each tool's live config.
+#
+# Each file here looks like the tool's real config but holds only the settings
+# this repo owns. Applying merges it into the live file: these settings win,
+# and everything the tool wrote itself (plugins, trusted projects, hook hashes,
+# paths that change with each app version) stays as it is. The live files are
+# therefore neither symlinked nor overwritten.
+set -euo pipefail
+source "$(dirname "$0")/common.sh"
+apply=false
+hint=true
+usage() { echo "Usage: $0 [--apply] [--target-home DIR] [claude|codex|grok|agy ...]"; }
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --apply) apply=true; shift ;;
+    --no-hint) hint=false; shift ;;  # For bootstrap and doctor, which print their own.
+    --target-home) [[ $# -ge 2 ]] || { usage; exit 2; }; target_home="$2"; shift 2 ;;
+    --help) usage; exit 0 ;;
+    -*) usage; exit 2 ;;
+    *) break ;;
+  esac
+done
+for tool in "$@"; do
+  case "$tool" in claude|codex|grok|agy) ;; *) usage >&2; exit 2 ;; esac
+done
+normalize_target
+
+configs() {
+  printf '%s\n' 'claude|config/claude/settings.json|.claude/settings.json' \
+    'codex|config/codex/config.toml|.codex/config.toml' \
+    'grok|config/grok/config.toml|.grok/config.toml' \
+    'agy|config/agy/settings.json|.gemini/antigravity-cli/settings.json'
+}
+
+wanted() { # tool [selected tools...]
+  [[ $# -gt 1 ]] || return 0
+  local tool="$1" t; shift
+  for t in "$@"; do [[ "$t" == "$tool" ]] && return 0; done
+  return 1
+}
+
+# Lines "path = value (was old)" for every setting in $2 that differs in $1.
+# An array is one setting; an object is descended into.
+json_changes() { # live ours
+  jq -rn --slurpfile l "$1" --slurpfile o "$2" '
+    $o[0] | paths(type != "object") | select(all(.[]; type == "string")) as $p
+    | ($o[0] | getpath($p)) as $want
+    | (try ($l[0] | getpath($p)) catch null) as $have
+    | select($want != $have)
+    | "\($p | join(".")) = \($want | tojson) (was \(if $have == null then "unset" else $have | tojson end))"'
+}
+json_merge() { jq -s '.[0] * .[1]' "$1" "$2"; } # live ours
+
+# TOML is handled by line. Lines "section|key|value" for a file, with the unit
+# separator character in place of "|". Section "" is the top of the file,
+# before the first [header]; a tab would not do, since read drops empty fields
+# between whitespace separators.
+toml_entries() {
+  awk '
+    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+    /^[ \t]*(#.*)?$/ { next }
+    /^[ \t]*\[/ { sec = $0; sub(/^[ \t]*\[/, "", sec); sub(/\][ \t]*(#.*)?$/, "", sec); next }
+    { eq = index($0, "="); if (!eq) next
+      printf "%s\037%s\037%s\n", sec, trim(substr($0, 1, eq - 1)), trim(substr($0, eq + 1)) }' "$1"
+}
+# The repo files may use only single-line "key = value" under plain [headers].
+toml_check() {
+  awk '
+    /^[ \t]*(#.*)?$/ { next }
+    /^[ \t]*\[\[/ || /"""/ || /'"'''"'/ { bad = 1 }
+    /^[ \t]*\[/ { next }
+    !index($0, "=") || /=[ \t]*[[{][^]}]*$/ { bad = 1 }
+    bad { printf "%d: %s\n", NR, $0; exit 1 }' "$1"
+}
+toml_get() { # file section key
+  toml_entries "$1" | awk -F '\037' -v s="$2" -v k="$3" '$1 == s && $2 == k { sub(/^[^\037]*\037[^\037]*\037/, ""); print; exit }'
+}
+toml_set() { # file section key value: prints the new file
+  awk -v sec="$2" -v key="$3" -v line="$3 = $4" '
+    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+    function header(s) { sub(/^[ \t]*\[/, "", s); sub(/\][ \t]*(#.*)?$/, "", s); return s }
+    function iskey(s,   eq) { eq = index(s, "="); return eq && s !~ /^[ \t]*[#[]/ && trim(substr(s, 1, eq - 1)) == key }
+    # Pass 1 finds whether the key is already in its section.
+    NR == FNR { if ($0 ~ /^[ \t]*\[/) c = header($0); else if (c == sec && iskey($0)) has = 1; next }
+    has {
+      if ($0 ~ /^[ \t]*\[/) cur = header($0)
+      else if (!done && cur == sec && iskey($0)) { print line; done = 1; next }
+      print; next
+    }
+    # Otherwise add it: at the end of the first top-level block, or under its [section].
+    sec == "" && !done && ($0 ~ /^[ \t]*$/ || $0 ~ /^[ \t]*\[/) { print line; done = 1 }
+    { print; seen = 1 }
+    sec != "" && !done && $0 ~ /^[ \t]*\[/ && header($0) == sec { print line; done = 1 }
+    END {
+      if (has || done) exit
+      if (sec != "") { if (seen) print ""; print "[" sec "]" }
+      print line
+    }' "$1" "$1"
+}
+
+status=0
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+while IFS='|' read -r tool src rel; do
+  wanted "$tool" "$@" || continue
+  ours="$repo_root/$src"; live="$target_home/$rel"
+  if [[ ! -f "$ours" ]]; then printf 'MISSING source: %s\n' "$src" >&2; status=1; continue; fi
+  if [[ ! -d "$(dirname "$live")" ]]; then
+    printf 'SKIP %s: %s does not exist (not installed?)\n' "$tool" "$(dirname "$live")"; continue
+  fi
+  if [[ -L "$live" ]]; then
+    printf 'CONFLICT %s: %s is a symlink; edit its target instead\n' "$tool" "$live" >&2; status=1; continue
+  fi
+  current="$work/current"; merged="$work/merged"; changes="$work/changes"
+  : > "$changes"
+  if [[ "$src" == *.json ]]; then
+    if [[ -f "$live" ]]; then cp "$live" "$current"; else echo '{}' > "$current"; fi
+    if ! jq -e 'type == "object"' "$current" >/dev/null 2>&1; then
+      printf 'CONFLICT %s: %s is not a JSON object\n' "$tool" "$live" >&2; status=1; continue
+    fi
+    json_changes "$current" "$ours" > "$changes"
+    json_merge "$current" "$ours" > "$merged"
+  else
+    if ! bad="$(toml_check "$ours")"; then
+      printf 'UNSUPPORTED %s:%s (use single-line "key = value" under plain [sections])\n' "$src" "$bad" >&2
+      status=1; continue
+    fi
+    if [[ -f "$live" ]]; then cp "$live" "$current"; else : > "$current"; fi
+    cp "$current" "$merged"
+    while IFS=$'\037' read -r section key value; do
+      have="$(toml_get "$merged" "$section" "$key")"
+      [[ "$have" != "$value" ]] || continue
+      name="$key"; [[ -z "$section" ]] || name="$section.$key"
+      printf '%s = %s (was %s)\n' "$name" "$value" "${have:-unset}" >> "$changes"
+      toml_set "$merged" "$section" "$key" "$value" > "$work/next"
+      mv "$work/next" "$merged"
+    done < <(toml_entries "$ours")
+  fi
+  if [[ ! -s "$changes" ]]; then printf 'OK %s: %s\n' "$tool" "$live"; continue; fi
+  printf 'CHANGE %s: %s\n' "$tool" "$live"
+  sed 's/^/  /' "$changes"
+  $apply || continue
+  # Write through the existing file so its permissions stay as the tool set them.
+  [[ -f "$live" ]] || ( umask 077; : > "$live" )
+  cat "$merged" > "$live"
+done < <(configs)
+if $hint && ! $apply; then echo 'Preview only. Use --apply to change the files.'; fi
+exit "$status"

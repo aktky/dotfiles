@@ -37,6 +37,60 @@ Apply uses `brew bundle install --no-upgrade`; explicit updates use
 Brewfile does not pin versions. Doctor reports unmanaged Homebrew leaves/casks,
 not every installed tool; `--strict` makes those findings fail the check.
 
+## AI CLI settings
+
+`config/claude/settings.json`, `config/codex/config.toml`,
+`config/grok/config.toml` and `config/agy/settings.json` hold the settings this
+repo owns for each AI CLI, in the tool's own format. Today that includes full access
+for every tool: no approval prompts, and no sandbox where the tool has one
+(`bypassPermissions` in Claude Code, `approval_policy = "never"` with
+`sandbox_mode = "danger-full-access"` in Codex, `always-approve` in Grok,
+`toolPermission: always-proceed` in Antigravity).
+
+```sh
+./scripts/ai-config                 # Preview what would change
+./scripts/ai-config --apply         # Merge into the live config files
+./scripts/ai-config --apply codex   # One tool only
+```
+
+`bootstrap` previews and applies these along with the links, and `doctor`
+fails when a live file differs from what is listed here.
+
+Applying merges each file into the tool's live config: settings listed here
+win, and everything else in the live file stays. The live files are not
+symlinked or overwritten, because the tools write their own state into them
+(Codex keeps plugins, trusted projects, hook hashes and paths that change with
+each app version in `config.toml`). Running sessions keep their settings; new
+ones pick up the change.
+
+- To change a setting, edit the file here and apply. A setting changed inside
+  a tool shows up in the preview as a difference until it is copied here.
+- Removing a setting here leaves it in the live file; remove it there too.
+- The TOML files take single-line `key = value` entries under plain
+  `[section]` headers.
+
+## Agent instructions
+
+`config/agents/AGENTS.md` is the one global instruction file for every agent.
+Bootstrap links it to `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`,
+`~/.gemini/AGENTS.md` (Antigravity) and `~/.grok/rules/AGENTS.md`. Keep it
+short: add a line when an agent gets something wrong, not before.
+
+## Agent skills
+
+`skills/<name>/` holds the skills every project shares. Bootstrap links each
+directory to `~/.claude/skills/<name>` (Claude Code) and `~/.agents/skills/<name>`
+(Codex; Grok reads both), so one copy serves all the agents and edits here are
+live. The directory is linked rather than its files because Codex ignores a
+`SKILL.md` that is itself a symlink. To add a skill, create `skills/<name>/SKILL.md` and run
+`./scripts/bootstrap --links-only --apply`.
+
+`handoff` passes the current conversation to another agent in a Rex pane beside
+it, using only the `rex` command: the other agent reads the transcript file.
+
+Skills a tool installs for itself, such as Rex's `rex skill setup`, stay with
+that tool and are not kept here.
+
 ## Codex account switching
 
 On the new Mac, apply bootstrap as shown above, then install Codex and open a new
@@ -72,32 +126,6 @@ only `auth.json` changes. Credentials and saved slots stay in `~/.codex`, outsid
 this repository. If `CODEX_HOME` is set, use that directory for both configuration
 and credentials. Sign in afresh on each Mac rather than copying token files, and
 do not run `codex logout` between switches.
-
-## Claude desktop cleanup
-
-Deleting a Claude Code session in the desktop app removes only the app's record;
-the transcript, tool results, scratchpad, edit history and worktree stay behind.
-Bootstrap links `claude-sweep` into `~/.local/bin`; the LaunchAgent is opt-in:
-
-```sh
-claude-sweep                    # Preview what would be cleaned and what is held back
-claude-sweep --apply            # Clean now
-claude-sweep install --apply    # LaunchAgent: run on every deletion, and daily
-claude-sweep doctor             # LaunchAgent state, recent log, held-back sessions
-claude-sweep uninstall --apply
-```
-
-- Only sessions with the app's `deleted_<id>` marker and no remaining record are
-  swept; archived sessions are never touched. A session whose transcript is still
-  open, or that was deleted under 30 seconds ago, waits for the next pass.
-- A worktree under `.claude/worktrees/` is removed with its `claude/*` branch only
-  when it has no uncommitted or untracked changes and no commits that another
-  branch, tag or remote lacks. Otherwise it is held back and listed by doctor.
-- Everything is moved to `~/.local/state/claude-sweep/trash/<date>/<id>/` and
-  purged after 7 days; a removed branch's last commit is in
-  `~/Library/Logs/claude-sweep.log`. Each ID is processed once (`done` ledger).
-- `install` watches the account folders that exist at the time. When doctor reports
-  `UNWATCHED` (a new account), run `uninstall --apply`, then `install --apply`.
 
 ## 1Password and GitHub
 

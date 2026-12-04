@@ -1,0 +1,7 @@
+[cli]
+auto_update = true
+
+[ui]
+permission_mode = "always-approve"
+max_thoughts_width = 120
+compact_mode = false

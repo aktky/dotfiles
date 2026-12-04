@@ -34,7 +34,6 @@ while IFS='|' read -r src rel; do
     printf 'LINK: %s -> %s\n' "$dest" "$repo_root/$src"
   fi
 done < <(links)
-# AI CLI settings are merged into the tools' own config files, not linked.
 "$repo_root/scripts/ai-config" --no-hint --target-home "$target_home" || conflicts=1
 [[ "$conflicts" == 0 ]] || { echo 'Stopped before making any changes.' >&2; exit 1; }
 if ! $links_only; then

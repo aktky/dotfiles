@@ -38,7 +38,6 @@ class AiConfigTests(unittest.TestCase):
         base = pathlib.Path(temp.name).resolve()
         self.home = base / "home"
         self.home.mkdir()
-        # A copy of the repo's scripts with test config files beside them.
         self.repo = base / "repo"
         (self.repo / "scripts").mkdir(parents=True)
         for name in ("ai-config", "common.sh"):

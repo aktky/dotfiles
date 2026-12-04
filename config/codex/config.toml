@@ -3,6 +3,5 @@ model = "gpt-6.2-astra"
 model_reasoning_effort = "ultra"
 service_tier = "priority"
 
-# Full access: no approval prompts and no sandbox.
 approval_policy = "never"
 sandbox_mode = "danger-full-access"

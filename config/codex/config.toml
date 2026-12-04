@@ -1,0 +1,7 @@
+cli_auth_credentials_store = "file"
+model = "gpt-6.2-astra"
+model_reasoning_effort = "ultra"
+service_tier = "priority"
+
+approval_policy = "never"
+sandbox_mode = "danger-full-access"

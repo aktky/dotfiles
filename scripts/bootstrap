@@ -21,7 +21,7 @@ normalize_target
 conflicts=0
 while IFS='|' read -r src rel; do
   dest="$target_home/$rel"
-  if [[ ! -f "$repo_root/$src" ]]; then
+  if [[ ! -e "$repo_root/$src" ]]; then
     printf 'MISSING source: %s\n' "$src" >&2; conflicts=1; continue
   fi
   if ! check_parent "$dest"; then conflicts=1; continue; fi
@@ -34,6 +34,7 @@ while IFS='|' read -r src rel; do
     printf 'LINK: %s -> %s\n' "$dest" "$repo_root/$src"
   fi
 done < <(links)
+"$repo_root/scripts/ai-config" --no-hint --target-home "$target_home" || conflicts=1
 [[ "$conflicts" == 0 ]] || { echo 'Stopped before making any changes.' >&2; exit 1; }
 if ! $links_only; then
   printf 'PACKAGES: brew bundle install --no-upgrade --file=%s/Brewfile\n' "$repo_root"
@@ -50,4 +51,5 @@ while IFS='|' read -r src rel; do
   mkdir -p "$(dirname "$dest")"
   ln -s "$repo_root/$src" "$dest"
 done < <(links)
+"$repo_root/scripts/ai-config" --apply --target-home "$target_home" >/dev/null
 echo 'Applied. Configure local Git identity/signing, then run scripts/doctor.'

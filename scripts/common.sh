@@ -6,7 +6,19 @@ links() {
   printf '%s\n' 'config/zsh/zprofile|.zprofile' 'config/zsh/zshrc|.zshrc' \
     'config/git/config|.gitconfig' 'config/git/ignore|.config/git/ignore' \
     'config/tmux/tmux.conf|.tmux.conf' 'config/vim/vimrc|.vimrc' \
-    'scripts/claude-sweep|.local/bin/claude-sweep' 'scripts/codex-switch|.local/bin/codex-switch'
+    'config/agents/AGENTS.md|.claude/CLAUDE.md' 'config/agents/AGENTS.md|.codex/AGENTS.md' \
+    'config/agents/AGENTS.md|.gemini/AGENTS.md' 'config/agents/AGENTS.md|.grok/rules/AGENTS.md' \
+    'scripts/codex-switch|.local/bin/codex-switch'
+  # Each skills/<name>/ directory goes to both places agents look for
+  # user-level skills: Claude Code reads ~/.claude/skills, Codex reads
+  # ~/.agents/skills, and Grok reads both. The directory is linked, not the
+  # files in it: Codex ignores a SKILL.md that is itself a symlink.
+  local dir
+  for dir in "$repo_root"/skills/*/; do
+    [[ -f "${dir}SKILL.md" ]] || continue
+    dir="${dir#"$repo_root"/}"; dir="${dir%/}"
+    printf '%s|.claude/%s\n%s|.agents/%s\n' "$dir" "$dir" "$dir" "$dir"
+  done
 }
 find_brew() {
   brew_bin="$(command -v brew || true)"

@@ -18,10 +18,10 @@ separate worktree for review. To undo, remove only this repo's links and restore
 
 - Shared tools: edit `Brewfile`, preview, apply, then run doctor.
 - AI CLIs: `./scripts/install-ai` previews; `./scripts/install-ai --apply` installs
-  Claude, Codex, Grok, Cursor and Antigravity (`agy`) through their official
-  installers. Pass names to select a subset. Sign in through each CLI;
+  Claude, Codex, Grok, Cursor, Antigravity (`agy`) and Pi through their official
+  installers. Pi's needs the `node` from `Brewfile`. Pass names to select a subset. Sign in through each CLI;
   credentials stay outside this repo.
-- Updates: `claude update`, `grok update`, `cursor-agent update`; `agy`
+- Updates: `claude update`, `grok update`, `cursor-agent update`, `pi update`; `agy`
   self-updates; for Codex, rerun `./scripts/install-ai --apply codex`. Keep
   vendor auto-updates enabled.
   Use `grok` and `cursor-agent`, not the ambiguous `agent` command.
@@ -42,12 +42,22 @@ not every installed tool; `--strict` makes those findings fail the check.
 ## AI CLI settings
 
 `config/claude/settings.json`, `config/codex/config.toml`,
-`config/grok/config.toml` and `config/agy/settings.json` hold the settings this
+`config/grok/config.toml`, `config/agy/settings.json` and
+`config/pi/settings.json` hold the settings this
 repo owns for each AI CLI, in the tool's own format. Today that includes full access
 for every tool: no approval prompts, and no sandbox where the tool has one
 (`bypassPermissions` in Claude Code, `approval_policy = "never"` with
 `sandbox_mode = "danger-full-access"` in Codex, `always-approve` in Grok,
-`toolPermission: always-proceed` in Antigravity).
+`toolPermission: always-proceed` in Antigravity). Pi never asks, so it has no
+such setting; its file tunes it for local models with a 32K to 64K context:
+
+- `defaultThinkingLevel: off`. Raise it with `/thinking` for a hard task.
+- `compaction`: start at 8,192 free tokens and keep the last 8,192. Pi's
+  defaults (16,384 and 20,000) keep more than a 32K window has left.
+- `skills`: hides `handoff`, which Pi finds in `~/.agents/skills` but which
+  does not know where Pi keeps its transcripts.
+
+Which models Pi can reach (`~/.pi/agent/models.json`) is not managed here.
 
 ```sh
 ./scripts/ai-config                 # Preview what would change
@@ -75,7 +85,8 @@ ones pick up the change.
 
 `config/agents/AGENTS.md` is the one global instruction file for every agent.
 Bootstrap links it to `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`,
-`~/.gemini/AGENTS.md` (Antigravity) and `~/.grok/rules/AGENTS.md`. Keep it
+`~/.gemini/AGENTS.md` (Antigravity), `~/.grok/rules/AGENTS.md` and
+`~/.pi/agent/AGENTS.md`. Keep it
 short: add a line when an agent gets something wrong, not before.
 
 ## Agent skills

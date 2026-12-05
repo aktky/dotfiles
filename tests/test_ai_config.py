@@ -46,6 +46,7 @@ class AiConfigTests(unittest.TestCase):
         self.ours("codex/config.toml", OUR_CODEX)
         self.ours("grok/config.toml", '[ui]\npermission_mode = "always-approve"\n')
         self.ours("agy/settings.json", '{"model": "m"}')
+        self.ours("pi/settings.json", '{"compaction": {"reserveTokens": 8192}, "skills": ["-a"]}')
 
     def ours(self, rel, text):
         path = self.repo / "config" / rel
@@ -126,6 +127,15 @@ theme = "dark"
                           "permissions": {"allow": ["Bash(ls)"], "defaultMode": "auto"}})
         self.assertEqual(json.loads(agy.read_text()), {"trustedWorkspaces": ["/a"], "model": "m"})
         self.assertIn("OK claude", self.run_script("claude").stdout)
+
+    def test_pi_settings_merge_keeps_what_pi_wrote(self):
+        pi = self.live(".pi/agent/settings.json",
+                       '{"lastChangelogVersion": "1.8.0", "compaction": {"enabled": true}, "skills": ["x"]}')
+        result = self.run_script("--apply", "pi")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(pi.read_text()),
+                         {"lastChangelogVersion": "1.8.0",
+                          "compaction": {"enabled": True, "reserveTokens": 8192}, "skills": ["-a"]})
 
     def test_missing_live_files_are_created(self):
         (self.home / ".claude").mkdir()

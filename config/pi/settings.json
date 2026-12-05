@@ -1,0 +1,8 @@
+{
+  "defaultThinkingLevel": "off",
+  "compaction": {
+    "reserveTokens": 8192,
+    "keepRecentTokens": 8192
+  },
+  "skills": ["-~/.agents/skills/handoff"]
+}

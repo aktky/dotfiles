@@ -6,7 +6,7 @@ set -euo pipefail
 source "$(dirname "$0")/common.sh"
 apply=false
 hint=true
-usage() { echo "Usage: $0 [--apply] [--target-home DIR] [claude|codex|grok|agy ...]"; }
+usage() { echo "Usage: $0 [--apply] [--target-home DIR] [claude|codex|grok|agy|pi ...]"; }
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --apply) apply=true; shift ;;
@@ -18,7 +18,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 for tool in "$@"; do
-  case "$tool" in claude|codex|grok|agy) ;; *) usage >&2; exit 2 ;; esac
+  case "$tool" in claude|codex|grok|agy|pi) ;; *) usage >&2; exit 2 ;; esac
 done
 normalize_target
 
@@ -26,7 +26,8 @@ configs() {
   printf '%s\n' 'claude|config/claude/settings.json|.claude/settings.json' \
     'codex|config/codex/config.toml|.codex/config.toml' \
     'grok|config/grok/config.toml|.grok/config.toml' \
-    'agy|config/agy/settings.json|.gemini/antigravity-cli/settings.json'
+    'agy|config/agy/settings.json|.gemini/antigravity-cli/settings.json' \
+    'pi|config/pi/settings.json|.pi/agent/settings.json'
 }
 
 wanted() {

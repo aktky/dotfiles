@@ -1,6 +1,7 @@
 brew "git"
 brew "tmux"
 brew "ripgrep"
+brew "fd"
 brew "jq"
 cask "1password-cli"
 brew "gh"

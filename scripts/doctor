@@ -31,7 +31,7 @@ if printf '%s\n' "$ai_config" | grep -q '^CHANGE '; then
 fi
 if $links_only; then exit "$status"; fi
 check_packages
-for tool in git tmux rg jq op gh uv claude codex codex-switch grok cursor-agent agy; do
+for tool in git tmux rg jq op gh uv node claude codex codex-switch grok cursor-agent agy; do
   if command -v "$tool" >/dev/null 2>&1; then
     printf 'PATH %s: %s\n' "$tool" "$(command -v "$tool")"
   else

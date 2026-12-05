@@ -31,6 +31,8 @@ separate worktree for review. To undo, remove only this repo's links and restore
 - Project runtimes and dependencies: keep declarations and lockfiles in that project.
   For Python, `uv` is managed in `Brewfile`. Use `uv python install <version>`
   for the runtime specified by the project, then sync its committed lockfile.
+- `node` is in `Brewfile` for command-line tools that only need some Node.js on
+  `PATH`, in every shell. It follows Homebrew's current release, unpinned.
 
 Apply uses `brew bundle install --no-upgrade`; explicit updates use
 `brew bundle upgrade --file=./Brewfile`. Removing entries does not uninstall packages.

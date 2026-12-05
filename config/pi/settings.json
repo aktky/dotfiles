@@ -1,8 +1,12 @@
 {
+  "defaultProvider": "ds4",
+  "defaultModel": "qwen3.8-flash-next",
   "defaultThinkingLevel": "off",
   "compaction": {
     "reserveTokens": 8192,
     "keepRecentTokens": 8192
   },
-  "skills": ["-~/.agents/skills/handoff"]
+  "skills": [
+    "-~/.agents/skills/handoff"
+  ]
 }

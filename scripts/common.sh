@@ -8,8 +8,7 @@ links() {
     'config/tmux/tmux.conf|.tmux.conf' 'config/vim/vimrc|.vimrc' \
     'config/agents/AGENTS.md|.claude/CLAUDE.md' 'config/agents/AGENTS.md|.codex/AGENTS.md' \
     'config/agents/AGENTS.md|.gemini/AGENTS.md' 'config/agents/AGENTS.md|.grok/rules/AGENTS.md' \
-    'config/agents/AGENTS.md|.pi/agent/AGENTS.md' \
-    'scripts/codex-switch|.local/bin/codex-switch'
+    'config/agents/AGENTS.md|.pi/agent/AGENTS.md'
   # Each skills/<name>/ directory goes to both places agents look for
   # user-level skills: Claude Code reads ~/.claude/skills, Codex reads
   # ~/.agents/skills, and Grok reads both. The directory is linked, not the

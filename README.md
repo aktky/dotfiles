@@ -55,7 +55,16 @@ such setting; its file tunes it for local models with a 32K to 64K context:
 - `compaction`: start at 8,192 free tokens and keep the last 8,192. Pi's
   defaults (16,384 and 20,000) keep more than a 32K window has left.
 - `skills`: hides `handoff`, which Pi finds in `~/.agents/skills` but which
-  does not know where Pi keeps its transcripts.
+  does not know where Pi keeps its transcripts. It also loads web search from
+  a clone of [pi-skills](https://github.com/badlogic/pi-skills), which needs a
+  Brave Search API key as `BRAVE_API_KEY` in `~/.zshrc.local`:
+
+  ```sh
+  git clone https://github.com/badlogic/pi-skills ~/src/github.com/badlogic/pi-skills
+  npm install --ignore-scripts --prefix ~/src/github.com/badlogic/pi-skills/brave-search
+  ```
+- `defaultProvider` and `defaultModel`: the model Pi starts on. `/model`
+  switches for one session.
 
 Which models Pi can reach (`~/.pi/agent/models.json`) is not managed here.
 

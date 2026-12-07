@@ -63,8 +63,6 @@ such setting; its file tunes it for local models with a 32K to 64K context:
   git clone https://github.com/badlogic/pi-skills ~/src/github.com/badlogic/pi-skills
   npm install --ignore-scripts --prefix ~/src/github.com/badlogic/pi-skills/brave-search
   ```
-- `defaultProvider` and `defaultModel`: the model Pi starts on. `/model`
-  switches for one session.
 
 Which models Pi can reach (`~/.pi/agent/models.json`) is not managed here.
 

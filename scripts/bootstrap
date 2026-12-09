@@ -20,18 +20,18 @@ fi
 normalize_target
 conflicts=0
 while IFS='|' read -r src rel; do
-  dest="$target_home/$rel"
-  if [[ ! -e "$repo_root/$src" ]]; then
+  dest="$target_home/$rel"; src_path="$(link_source "$src")"
+  if [[ ! -e "$src_path" ]]; then
     printf 'MISSING source: %s\n' "$src" >&2; conflicts=1; continue
   fi
   if ! check_parent "$dest"; then conflicts=1; continue; fi
-  if [[ -L "$dest" && "$(readlink "$dest")" == "$repo_root/$src" ]]; then
+  if [[ -L "$dest" && "$(readlink "$dest")" == "$src_path" ]]; then
     printf 'OK link: %s\n' "$dest"
   elif [[ -e "$dest" || -L "$dest" ]]; then
     printf 'CONFLICT: %s (back up and move it explicitly first)\n' "$dest" >&2
     conflicts=1
   else
-    printf 'LINK: %s -> %s\n' "$dest" "$repo_root/$src"
+    printf 'LINK: %s -> %s\n' "$dest" "$src_path"
   fi
 done < <(links)
 "$repo_root/scripts/ai-config" --no-hint --target-home "$target_home" || conflicts=1
@@ -46,10 +46,10 @@ if ! $links_only; then
   HOMEBREW_NO_AUTO_UPDATE=1 "$brew_bin" bundle install --no-upgrade --file="$repo_root/Brewfile"
 fi
 while IFS='|' read -r src rel; do
-  dest="$target_home/$rel"
-  if [[ -L "$dest" && "$(readlink "$dest")" == "$repo_root/$src" ]]; then continue; fi
+  dest="$target_home/$rel"; src_path="$(link_source "$src")"
+  if [[ -L "$dest" && "$(readlink "$dest")" == "$src_path" ]]; then continue; fi
   mkdir -p "$(dirname "$dest")"
-  ln -s "$repo_root/$src" "$dest"
+  ln -s "$src_path" "$dest"
 done < <(links)
 "$repo_root/scripts/ai-config" --apply --target-home "$target_home" >/dev/null
 echo 'Applied. Configure local Git identity/signing, then run scripts/doctor.'

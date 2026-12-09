@@ -66,6 +66,17 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(list(outside.iterdir()), [])
         self.assertFalse((self.target / ".zshrc").exists())
 
+    def test_pstack_is_linked_only_once_cloned(self):
+        link = self.target / ".agents/skills/pstack"
+        self.assertEqual(self.run_script("bootstrap", "--apply").returncode, 0)
+        self.assertFalse(link.exists() or link.is_symlink())
+        skills = self.target / "src/github.com/cursor/plugins/pstack/skills"
+        skills.mkdir(parents=True)
+        self.assertEqual(self.run_script("bootstrap", "--apply").returncode, 0)
+        self.assertEqual(link.resolve(), skills)
+        result = self.run_script("doctor")
+        self.assertEqual(result.returncode, 0, result.stdout)
+
     def test_missing_source_is_reported_by_doctor(self):
         self.assertEqual(self.run_script("bootstrap", "--apply").returncode, 0)
         (self.repo / "config/zsh/zshrc").unlink()

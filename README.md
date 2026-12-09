@@ -111,6 +111,28 @@ it, using only the `rex` command: the other agent reads the transcript file.
 Skills a tool installs for itself, such as Rex's `rex skill setup`, stay with
 that tool and are not kept here.
 
+### pstack
+
+[pstack](https://github.com/cursor/plugins/tree/main/pstack) is used from a
+clone, so `git pull` updates it everywhere:
+
+```sh
+git clone https://github.com/cursor/plugins ~/src/github.com/cursor/plugins
+./scripts/bootstrap --links-only --apply
+```
+
+Once the clone exists, bootstrap links its `pstack/skills` to
+`~/.agents/skills/pstack`. Codex, Grok and Pi find skills in subfolders there.
+Claude Code still gets pstack from its plugin (`pstack@cursor-plugins`).
+
+pstack's skills use Cursor's tool and model names. `config/agents/pstack.md`
+maps them for every tool, and `AGENTS.md` tells agents to read it first. A
+subagent on a model the current tool does not run natively, such as Gemini from
+Claude Code or Claude from Codex, runs headless through that vendor's CLI.
+Which model takes each pstack role is set there too, for every tool, in place
+of `/setup-pstack`: Claude writes and judges, Codex verifies and reviews, and
+Gemini sits on review panels. Claude models never run in fast mode.
+
 ## 1Password and GitHub
 
 In 1Password Settings → Developer, enable CLI integration and the SSH Agent.

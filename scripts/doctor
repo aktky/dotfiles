@@ -17,8 +17,8 @@ if $custom_home && ! $links_only; then echo '--target-home requires --links-only
 normalize_target
 status=0
 while IFS='|' read -r src rel; do
-  dest="$target_home/$rel"
-  if [[ -L "$dest" && "$(readlink "$dest")" == "$repo_root/$src" && -e "$dest" ]]; then
+  dest="$target_home/$rel"; src_path="$(link_source "$src")"
+  if [[ -L "$dest" && "$(readlink "$dest")" == "$src_path" && -e "$dest" ]]; then
     printf 'OK link: %s\n' "$rel"
   else
     printf 'MISSING/DIFFERENT link: %s\n' "$rel"; status=1

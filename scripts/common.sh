@@ -19,7 +19,14 @@ links() {
     dir="${dir#"$repo_root"/}"; dir="${dir%/}"
     printf '%s|.claude/%s\n%s|.agents/%s\n' "$dir" "$dir" "$dir" "$dir"
   done
+  # pstack (github.com/cursor/plugins) is used straight from a clone, once one
+  # exists: Codex, Grok and Pi find skills in subfolders of ~/.agents/skills.
+  # config/agents/pstack.md maps its Cursor names to each tool.
+  local pstack="$target_home/src/github.com/cursor/plugins/pstack/skills"
+  if [[ -d "$pstack" ]]; then printf '%s|.agents/skills/pstack\n' "$pstack"; fi
 }
+# A link source is relative to this repo unless it is absolute.
+link_source() { if [[ "$1" == /* ]]; then printf '%s' "$1"; else printf '%s' "$repo_root/$1"; fi; }
 find_brew() {
   brew_bin="$(command -v brew || true)"
   if [[ -z "$brew_bin" ]]; then

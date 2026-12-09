@@ -19,3 +19,10 @@ does; keep the file short.
   `~/src/github.com/cursor/plugins/pstack/skills`) are written for Cursor.
   Before following one, read
   `~/src/github.com/aktky/dotfiles/config/agents/pstack.md`.
+- Commits and PRs follow pstack's `opening-a-pr.md`
+  (`~/src/github.com/cursor/plugins/pstack/skills/poteto-mode/playbooks/`),
+  title format included.
+- Before committing a code change, run the pstack `no-comments` skill over
+  the diff.
+- Write PR descriptions and docs by the pstack `technical-writing` skill,
+  then cut AI tells with `unslop`.

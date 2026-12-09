@@ -11,6 +11,22 @@ and `~/.agents/skills/`; pstack is not installed as a plugin anywhere. If a
 Cursor field has no row here, drop it and say so. Never pass a field or value
 your tool's schema rejects.
 
+## The target repository
+
+Sessions often start in one folder, such as a home repository, and work on a
+repository somewhere else. Before the first delegate, name the repository the
+work changes by its absolute path, `<repo>`, and keep every delegate there:
+
+- A CLI run starts in `<repo>`, or in its worktree: `cd <repo> && claude -p
+  ...`, `codex exec -C <repo> ...`. The CLI then reads that repository's own
+  `AGENTS.md` or `CLAUDE.md`.
+- A native subagent starts where you are, so its brief begins `Work in
+  <repo>. Read <repo>/AGENTS.md (else CLAUDE.md) before anything else.`
+- Run git against `<repo>`: `git -C <repo> status`. Make a worktree with
+  `git -C <repo> worktree add ../<repo-name>-<branch> -b <branch>`, beside
+  the repository. Never use your harness's own worktree isolation (Claude
+  Code's `isolation: "worktree"`): it branches the folder you started in.
+
 ## Where a subagent runs
 
 Each `Task` call names a model slug, taken from Models below. Run it natively only when your harness is
@@ -46,8 +62,8 @@ your session. So:
   file when it exits. Run independent seats at the same time.
 - Read-only seats (reviews, panels) say `Do not edit files.` in the brief.
   Check `git status` afterward.
-- A seat that edits runs in its own `git worktree`: `cd` there before the
-  command.
+- A seat that edits runs in its own worktree of `<repo>`: `cd` there before
+  the command.
 
 ## Tools
 
@@ -69,7 +85,7 @@ and `/<name>` in Claude Code, Grok and Antigravity.
 | `subagent_type: generalPurpose` | Your general-purpose subagent. |
 | `poteto-agent`, `comment-sicko` | Your general-purpose subagent, or a CLI run. The brief's first line is `Read <pstack>/agents/<name>.md and follow it.`, with `<pstack>` expanded. For `poteto-agent` add the absolute path of `<pstack>/skills/poteto-mode/SKILL.md`. Ignore the `model:` line in those files: the role's slug decides, as above. |
 | `readonly: true` | A read-only subagent if you have one. Otherwise say `Do not edit files.` in the brief and check `git status` afterward. |
-| `environment: "cloud"` | A `git worktree` on the branch or commit the skill names. |
+| `environment: "cloud"` | A worktree of `<repo>` on the branch or commit the skill names, made as in The target repository. |
 | `environment: "local"` | Omit. |
 | `cloud_base_branch: <b>` | The worker checks out `<b>` first. |
 | `run_in_background: true` | Run in the background if your tool can. |
@@ -126,3 +142,6 @@ built-in PR tool exist only in Cursor. When a step needs one, write one line,
 `Skipped outside Cursor: <step>. <reason>.`, and go on. Do not stop, ask or
 retry. Bugbot comments on a PR are ordinary review threads and need no skip.
 For a PR, use the forge command the step gives, such as `gh pr create`.
+
+`/deslop` and the other `cursor-team-kit` skills are not installed. Clean a
+diff with the `no-comments` skill instead.

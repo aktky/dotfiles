@@ -15,17 +15,5 @@
   "skipDangerousModePermissionPrompt": true,
   "env": {
     "CLAUDE_CODE_SUBAGENT_MODEL": "opus"
-  },
-  "enabledPlugins": {
-    "pstack@cursor-plugins": true
-  },
-  "extraKnownMarketplaces": {
-    "cursor-plugins": {
-      "source": {
-        "source": "github",
-        "repo": "cursor/plugins"
-      },
-      "autoUpdate": true
-    }
   }
 }

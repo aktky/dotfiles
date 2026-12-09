@@ -121,9 +121,10 @@ git clone https://github.com/cursor/plugins ~/src/github.com/cursor/plugins
 ./scripts/bootstrap --links-only --apply
 ```
 
-Once the clone exists, bootstrap links its `pstack/skills` to
-`~/.agents/skills/pstack`. Codex, Grok and Pi find skills in subfolders there.
-Claude Code still gets pstack from its plugin (`pstack@cursor-plugins`).
+Once the clone exists, bootstrap links each of its skills by name, like
+`skills/` here, because Claude Code and Antigravity do not look in subfolders.
+pstack is not installed as a Claude Code plugin. After a pull that adds or
+removes a skill, run bootstrap again and delete the dangling link it leaves.
 
 pstack's skills use Cursor's tool and model names. `config/agents/pstack.md`
 maps them for every tool, and `AGENTS.md` tells agents to read it first. A

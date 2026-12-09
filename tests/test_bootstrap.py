@@ -66,14 +66,18 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(list(outside.iterdir()), [])
         self.assertFalse((self.target / ".zshrc").exists())
 
-    def test_pstack_is_linked_only_once_cloned(self):
-        link = self.target / ".agents/skills/pstack"
+    def test_pstack_skills_are_linked_only_once_cloned(self):
+        links = [self.target / ".claude/skills/tdd", self.target / ".agents/skills/tdd"]
         self.assertEqual(self.run_script("bootstrap", "--apply").returncode, 0)
-        self.assertFalse(link.exists() or link.is_symlink())
+        self.assertFalse(any(link.is_symlink() for link in links))
         skills = self.target / "src/github.com/cursor/plugins/pstack/skills"
-        skills.mkdir(parents=True)
+        (skills / "tdd").mkdir(parents=True)
+        (skills / "tdd/SKILL.md").write_text("---\nname: tdd\n---\n")
+        (skills / "not-a-skill").mkdir()
         self.assertEqual(self.run_script("bootstrap", "--apply").returncode, 0)
-        self.assertEqual(link.resolve(), skills)
+        for link in links:
+            self.assertEqual(link.resolve(), skills / "tdd")
+        self.assertFalse((self.target / ".agents/skills/not-a-skill").exists())
         result = self.run_script("doctor")
         self.assertEqual(result.returncode, 0, result.stdout)
 

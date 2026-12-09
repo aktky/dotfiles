@@ -19,11 +19,15 @@ links() {
     dir="${dir#"$repo_root"/}"; dir="${dir%/}"
     printf '%s|.claude/%s\n%s|.agents/%s\n' "$dir" "$dir" "$dir" "$dir"
   done
-  # pstack (github.com/cursor/plugins) is used straight from a clone, once one
-  # exists: Codex, Grok and Pi find skills in subfolders of ~/.agents/skills.
-  # config/agents/pstack.md maps its Cursor names to each tool.
-  local pstack="$target_home/src/github.com/cursor/plugins/pstack/skills"
-  if [[ -d "$pstack" ]]; then printf '%s|.agents/skills/pstack\n' "$pstack"; fi
+  # pstack's skills (github.com/cursor/plugins) go to the same two places,
+  # once a clone exists. Each is linked by name: Claude Code and Antigravity
+  # do not look in subfolders. config/agents/pstack.md maps its Cursor names.
+  local pstack="$target_home/src/github.com/cursor/plugins/pstack/skills" name
+  for dir in "$pstack"/*/; do
+    [[ -f "${dir}SKILL.md" ]] || continue
+    dir="${dir%/}"; name="${dir##*/}"
+    printf '%s|.claude/skills/%s\n%s|.agents/skills/%s\n' "$dir" "$name" "$dir" "$name"
+  done
 }
 # A link source is relative to this repo unless it is absolute.
 link_source() { if [[ "$1" == /* ]]; then printf '%s' "$1"; else printf '%s' "$repo_root/$1"; fi; }

@@ -15,6 +15,7 @@ does; keep the file short.
   `claude -p "..."`. Check `--help` for anything else.
 - Only Grok can search X (Twitter). For research that needs X posts, ask Grok
   that way, and check the claims that matter against primary sources.
-- pstack skills (any skill whose path contains `/pstack/`) are written for
-  Cursor. Before following one, read
+- pstack skills (`poteto-mode`, `principle-*` and the rest linked from
+  `~/src/github.com/cursor/plugins/pstack/skills`) are written for Cursor.
+  Before following one, read
   `~/src/github.com/aktky/dotfiles/config/agents/pstack.md`.

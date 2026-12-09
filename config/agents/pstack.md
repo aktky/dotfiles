@@ -6,9 +6,10 @@ before following a pstack skill. Where it and the adapter shipped in the
 pstack folder (`docs/harness/claude-code.md`) both cover a row, this file wins.
 
 `<pstack>` is `~/src/github.com/cursor/plugins/pstack`: it holds `skills/`,
-`agents/` and `docs/`. In Claude Code the plugin copy under
-`~/.claude/plugins/` serves too. If a Cursor field has no row here, drop it and
-say so. Never pass a field or value your tool's schema rejects.
+`agents/` and `docs/`. Each skill is linked by name into `~/.claude/skills/`
+and `~/.agents/skills/`; pstack is not installed as a plugin anywhere. If a
+Cursor field has no row here, drop it and say so. Never pass a field or value
+your tool's schema rejects.
 
 ## Where a subagent runs
 
@@ -58,15 +59,15 @@ your session. So:
 | Run another pstack skill (`/name` or "the **name** skill") | Read `<pstack>/skills/<name>/SKILL.md` and follow it. |
 | `Grep`, `Glob` | `rg` in the shell when you have no such tool. |
 
-When you tell the user to type a skill: `/pstack:<name>` in Claude Code,
-`$<name>` in Codex, `/skill:<name>` in Pi, `/<name>` in Grok and Antigravity.
+When you tell the user to type a skill: `$<name>` in Codex, `/skill:<name>` in Pi,
+and `/<name>` in Claude Code, Grok and Antigravity.
 
 ## Subagent fields
 
 | Cursor | Use |
 | --- | --- |
 | `subagent_type: generalPurpose` | Your general-purpose subagent. |
-| `poteto-agent`, `comment-sicko` | Your general-purpose subagent, or a CLI run. The brief's first line is `Read <pstack>/agents/<name>.md and follow it.`, with `<pstack>` expanded. For `poteto-agent` add the absolute path of `<pstack>/skills/poteto-mode/SKILL.md`. Ignore the `model:` line in those files: the role's slug decides, as above. In Claude Code the plugin's `pstack:<name>` agents also serve when the slug is `claude-*`. |
+| `poteto-agent`, `comment-sicko` | Your general-purpose subagent, or a CLI run. The brief's first line is `Read <pstack>/agents/<name>.md and follow it.`, with `<pstack>` expanded. For `poteto-agent` add the absolute path of `<pstack>/skills/poteto-mode/SKILL.md`. Ignore the `model:` line in those files: the role's slug decides, as above. |
 | `readonly: true` | A read-only subagent if you have one. Otherwise say `Do not edit files.` in the brief and check `git status` afterward. |
 | `environment: "cloud"` | A `git worktree` on the branch or commit the skill names. |
 | `environment: "local"` | Omit. |
